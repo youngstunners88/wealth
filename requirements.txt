@@ -1,0 +1,8 @@
+fastmcp
+uvicorn[standard]
+langgraph
+pydantic
+python-json-logger
+prometheus-client
+pytest
+redis

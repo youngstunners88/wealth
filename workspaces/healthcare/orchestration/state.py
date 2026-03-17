@@ -14,6 +14,15 @@ class StateSchema(BaseModel):
     follow_up_plan: Optional[Dict[str, Any]] = None
     vitals: Optional[Dict[str, Any]] = None
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    # Payment related fields
+    amount: Optional[float] = 0.0
+    currency: Optional[str] = "usd"
+    method: Optional[str] = "card"
+    insurance_eligibility: Optional[Dict[str, Any]] = None
+    adherence_days: Optional[int] = None
+    staking_purpose: Optional[str] = None
+    quantum_state: Optional[Any] = None
+    payment_result: Optional[Dict[str, Any]] = None
 
     def save(self):
         save_memory(f"state:{self.patient_id}:{self.run_id}", self.json())

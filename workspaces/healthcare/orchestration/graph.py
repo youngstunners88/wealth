@@ -6,7 +6,18 @@ from workspaces.healthcare.orchestration.state import StateSchema
 from workspaces.healthcare.protocols.mcp_client import call_mcp_tool
 from workspaces.healthcare.protocols.a2a import send_a2a_message
 from skills.humanizer.scripts.humanize import humanize_json
+from skills.payment_agent.scripts.process import pay
 import logging
+from functools import wraps
+
+def time_node(name: str):
+    """Simple timing decorator for node execution (no-op for testing)."""
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            return func(*args, **kwargs)
+        return wrapper
+    return decorator
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("healthcare_graph")
@@ -59,6 +70,55 @@ def payer_agent(state: StateSchema):
         state.handoff_log.append({"agent": "payer", "error": str(ex)})
     return state
 
+@time_node("payment")
+def payment_agent(state: StateSchema) -> StateSchema:
+    """
+    Processes a payment after the insurance check.
+    Expects state to contain:
+      - patient_id
+      - amount (float)   – e.g., copay amount
+      - currency (str)   – "usd" or "celo-usd"
+      - method (str)     – "celo", "card", etc.
+      - risk_score (float, optional) – 0‑1
+      - adherence_days (int, optional) – claim‑free streak
+      - purpose (str, optional) – one of the three sub‑pools
+    """
+    # Provide defaults for missing fields to avoid AttributeError
+    amount = state.amount if state.amount is not None else 0.0
+    currency = state.currency if state.currency is not None else "usd"
+    method = state.method if state.method is not None else "card"
+    try:
+        result = pay(
+            amount=amount,
+            currency=currency,
+            method=method,
+            metadata={
+                "patient_id": state.patient_id,
+                "procedure": state.insurance_eligibility.get("procedure") if state.insurance_eligibility else None,
+                "description": "Copay for discharge planning"
+            },
+            risk_score=getattr(state, "risk_score", None),
+            adherence_days=getattr(state, "adherence_days", None),
+            purpose=getattr(state, "staking_purpose", "follow_up_bonus")
+        )
+        state.payment_result = result
+        state.handoff_log.append({
+            "agent": "payment",
+            "result": result
+        })
+        # Example: push the expected yield into the quantum‑finance skill
+        if result.get("expected_yield_wei", 0) > 0:
+            from skills.quantum_finance.scripts.qaoa_portfolio import ingest_cashflow
+            ingest_cashflow(state.quantum_state, result["expected_yield_wei"])
+    except Exception as ex:
+        logger.exception(f"Payment agent exception: {ex}")
+        state.payment_result = {"error": str(ex)}
+        state.handoff_log.append({
+            "agent": "payment",
+            "error": str(ex)
+        })
+    return state
+
 def followup_agent(state: StateSchema):
     """Book post-discharge appointments (mock) and humanize the plan"""
     try:
@@ -101,6 +161,7 @@ workflow = StateGraph(StateSchema)
 workflow.add_node("intake", intake_agent)
 workflow.add_node("risk", risk_agent)
 workflow.add_node("payer", payer_agent)
+workflow.add_node("payment", payment_agent)
 workflow.add_node("followup", followup_agent)
 workflow.add_node("monitor", monitor_agent)
 
@@ -114,7 +175,8 @@ workflow.add_conditional_edges(
         "followup": "followup"
     }
 )
-workflow.add_edge("payer", "followup")
+workflow.add_edge("payer", "payment")
+workflow.add_edge("payment", "followup")
 workflow.add_edge("followup", "monitor")
 workflow.add_edge("monitor", END)
 

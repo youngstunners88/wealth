@@ -9,7 +9,7 @@ logger = logging.getLogger("mcp_ehr_server")
 
 mcp = FastMCP("healthcare-ehr", json_response=True)
 
-@mcp.tool
+@mcp.tool()
 def get_patient_ehr(patient_id: str) -> Dict[str, Any]:
     """MCP tool: secure read-only EHR fetch (mock)"""
     try:
@@ -31,7 +31,7 @@ def get_patient_ehr(patient_id: str) -> Dict[str, Any]:
         # Return a structured error so agent can handle
         return {"error": str(e), "patient_id": patient_id}
 
-@mcp.tool
+@mcp.tool()
 def check_payer_rules(patient_id: str, procedure: str) -> Dict[str, Any]:
     """MCP tool: payer claims check (mock)"""
     try:
