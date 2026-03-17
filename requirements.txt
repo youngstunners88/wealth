@@ -5,4 +5,4 @@ pydantic
 python-json-logger
 prometheus-client
 pytest
-redis
+redisfaster-whisper
