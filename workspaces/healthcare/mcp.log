@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/root/.openclaw/workspace/workspaces/healthcare/protocols/mcp_ehr_server.py", line 12, in <module>
+    @mcp.tool
+     ^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/mcp/server/fastmcp/server.py", line 489, in tool
+    raise TypeError(
+TypeError: The @tool decorator was used incorrectly. Did you forget to call it? Use @tool() instead of @tool
