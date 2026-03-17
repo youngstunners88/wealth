@@ -3,9 +3,9 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from langgraph.graph import StateGraph, END
 from workspaces.healthcare.orchestration.state import StateSchema
-from workspaces.healthcare.orchestration.protocols.mcp_client import call_mcp_tool
-from workspaces.healthcare.orchestration.protocols.a2a import send_a2a_message
-from workspaces.skills.humanizer.scripts.humanize import humanize_json
+from workspaces.healthcare.protocols.mcp_client import call_mcp_tool
+from workspaces.healthcare.protocols.a2a import send_a2a_message
+from skills.humanizer.scripts.humanize import humanize_json
 import logging
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')

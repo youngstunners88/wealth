@@ -5,9 +5,8 @@ from workspaces.healthcare.orchestration.graph import app
 from workspaces.healthcare.orchestration.state import StateSchema
 
 def test_handoff_flow():
-    """Test that the graph runs and returns a state"""
     initial = {"patient_id": "test-001"}
     final = app.invoke(initial)
     assert final["patient_id"] == "test-001"
     assert "risk_score" in final
-    assert len(final["handoff_log"]) >= 4  # intake, risk, payer, followup, monitor
+    assert len(final["handoff_log"]) >= 4
