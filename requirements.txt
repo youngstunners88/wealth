@@ -6,3 +6,4 @@ python-json-logger
 prometheus-client
 pytest
 redisfaster-whisper
+pyyaml>=6.0
